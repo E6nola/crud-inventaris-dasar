@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventaris ATK &amp; SKU Asset Manager — Warehouse CRUD Demo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Ctext x='8' y='22' font-size='18' font-family='sans-serif' fill='%23ffffff'%3ES%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <div class="brand">
+        <span class="brand__tag">SKU LEDGER</span>
+        <div>
+          <h1>Warehouse Inventory &amp; SKU Manager</h1>
+          <p>Static Live Demo berbasis dataset <span class="mono">inventaris.sql</span> &amp; direktori <span class="mono">upload/</span></p>
+        </div>
+      </div>
+
+      <div class="topbar__actions">
+        <button type="button" class="btn btn--ghost" id="exportCsvBtn">Unduh CSV</button>
+        <button type="button" class="btn btn--ghost" id="resetDemoBtn">Reset Demo</button>
+        <button type="button" class="btn btn--primary" id="openAddModalBtn">+ Tambah SKU</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-wrap">
+    <section class="kpi-row" aria-label="Ringkasan KPI Inventaris">
+      <article class="kpi-box">
+        <span class="kpi-box__label">Total SKU Terdaftar</span>
+        <strong class="kpi-box__val" id="kpiTotalSku">0</strong>
+        <span class="kpi-box__sub" id="kpiShownSku">0 ditampilkan</span>
+      </article>
+      <article class="kpi-box">
+        <span class="kpi-box__label">Total Unit Stok</span>
+        <strong class="kpi-box__val" id="kpiTotalUnits">0</strong>
+        <span class="kpi-box__sub">Akumulasi seluruh gudang</span>
+      </article>
+      <article class="kpi-box">
+        <span class="kpi-box__label">Nilai Valuasi (Modal)</span>
+        <strong class="kpi-box__val mono" id="kpiTotalValue">Rp 0</strong>
+        <span class="kpi-box__sub" id="kpiRetailValue">Potensi jual Rp 0</span>
+      </article>
+      <article class="kpi-box kpi-box--warn">
+        <span class="kpi-box__label">Perhatian Stok</span>
+        <strong class="kpi-box__val" id="kpiAlerts">0</strong>
+        <span class="kpi-box__sub" id="kpiAlertBreakdown">0 menipis · 0 habis</span>
+      </article>
+    </section>
+
+    <section class="controls-panel" aria-label="Pencarian dan Filter Inventaris">
+      <label class="control-field control-field--search" for="skuSearch">
+        <span>Pencarian Cepat</span>
+        <input type="search" id="skuSearch" placeholder="Cari kode SKU, nama barang, atau keterangan...">
+      </label>
+
+      <label class="control-field" for="categoryFilter">
+        <span>Kategori</span>
+        <select id="categoryFilter">
+          <option value="All">Semua Kategori</option>
+        </select>
+      </label>
+
+      <div class="health-tabs" role="tablist" aria-label="Filter Kesehatan Stok">
+        <button type="button" class="health-btn is-active" data-health="All" role="tab" aria-selected="true">Semua</button>
+        <button type="button" class="health-btn" data-health="In Stock" role="tab" aria-selected="false">In Stock</button>
+        <button type="button" class="health-btn" data-health="Low Stock" role="tab" aria-selected="false">Low Stock</button>
+        <button type="button" class="health-btn" data-health="Out of Stock" role="tab" aria-selected="false">Out of Stock</button>
+      </div>
+    </section>
+
+    <section class="ledger-card" aria-label="Tabel Inventaris SKU">
+      <div class="table-scroll">
+        <table class="inventory-table">
+          <thead>
+            <tr>
+              <th>Preview</th>
+              <th>Kode &amp; Nama Barang</th>
+              <th>Kategori</th>
+              <th>Harga Beli / Jual</th>
+              <th>Stok &amp; Penyesuaian</th>
+              <th>Status Stok</th>
+              <th>Tgl Masuk</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryBody"></tbody>
+        </table>
+      </div>
+      <div id="emptyInventory" class="empty-box hidden">
+        <p>Tidak ada SKU barang yang sesuai dengan filter pencarian.</p>
+        <button type="button" class="btn btn--ghost" id="clearFiltersBtn">Tampilkan Semua SKU</button>
+      </div>
+    </section>
+
+    <section class="backend-note" aria-label="Referensi Backend PHP dan SQL">
+      <div>
+        <h2>Referensi Arsitektur PHP Native &amp; MySQL</h2>
+        <p>
+          Seluruh berkas backend (<span class="mono">index.php</span>, <span class="mono">tambah.php</span>, <span class="mono">edit.php</span>, <span class="mono">hapus.php</span>, <span class="mono">config.php</span>, dan <span class="mono">inventaris.sql</span>) tetap utuh di repositori untuk kebutuhan server lokal Apache/MySQL.
+        </p>
+      </div>
+      <span class="mono tag-pill">20 Real ATK SKUs + Upload Assets</span>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <span>CRUD Inventaris Dasar · Static Warehouse Demo (<span class="mono">localStorage</span>)</span>
+      <span class="mono">PHP + MySQL + Upload Assets</span>
+    </div>
+  </footer>
+
+  <!-- Add / Edit SKU Modal -->
+  <div class="modal-backdrop hidden" id="skuModal" role="dialog" aria-modal="true" aria-labelledby="skuModalTitle">
+    <div class="modal-box">
+      <div class="modal-box__head">
+        <h2 id="skuModalTitle">Tambah SKU Barang</h2>
+        <button type="button" class="close-btn" id="closeModalBtn" aria-label="Tutup modal">&times;</button>
+      </div>
+
+      <form id="skuForm" class="sku-form">
+        <input type="hidden" id="editOriginalCode">
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Kode Barang (SKU)</span>
+            <input type="text" id="skuCode" placeholder="ATK021" required>
+          </label>
+          <label class="field">
+            <span>Kategori</span>
+            <select id="skuCategory">
+              <option value="Alat Tulis">Alat Tulis</option>
+              <option value="Kertas & Arsip">Kertas &amp; Arsip</option>
+              <option value="Perekat & Pemotong">Perekat &amp; Pemotong</option>
+              <option value="Perlengkapan Kantor">Perlengkapan Kantor</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Nama Barang</span>
+            <input type="text" id="skuName" placeholder="Contoh: Spidol Whiteboard" required>
+          </label>
+          <label class="field">
+            <span>Satuan</span>
+            <input type="text" id="skuUnit" placeholder="pcs / box / rim" required>
+          </label>
+        </div>
+
+        <div class="form-grid form-grid--3">
+          <label class="field">
+            <span>Harga Beli (Rp)</span>
+            <input type="number" id="skuBuyPrice" min="0" step="100" required>
+          </label>
+          <label class="field">
+            <span>Harga Jual (Rp)</span>
+            <input type="number" id="skuSellPrice" min="0" step="100" required>
+          </label>
+          <label class="field">
+            <span>Jumlah Stok</span>
+            <input type="number" id="skuQty" min="0" step="1" required>
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Tanggal Masuk</span>
+            <input type="date" id="skuDate" required>
+          </label>
+          <label class="field">
+            <span>Preview Foto / Badge</span>
+            <input type="text" id="skuPhoto" placeholder="Kosongkan untuk badge otomatis atau isi upload/...">
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Keterangan</span>
+          <textarea id="skuNotes" rows="2" placeholder="Catatan rak penyimpanan atau deskripsi produk..."></textarea>
+        </label>
+
+        <div class="modal-box__foot">
+          <button type="button" class="btn btn--ghost" id="cancelModalBtn">Batal</button>
+          <button type="submit" class="btn btn--primary">Simpan SKU</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="demo.js"></script>
+</body>
+</html>
